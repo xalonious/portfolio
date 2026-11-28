@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "How whoisxander.dev handles contact enquiries, site security, and browser storage.",
+  description: "How whoisxander.dev handles personal data on the website and SSH portfolio.",
 }
 
 const linkClass = "font-medium text-primary-ink underline underline-offset-4 hover:text-foreground"
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           Privacy policy
         </h1>
         <p className="max-w-xl text-lg leading-relaxed text-foreground/85">
-          What happens to your data when you visit whoisxander.dev or send me a message.
+          What happens to your data when you visit whoisxander.dev, connect over SSH, or send me a message.
         </p>
         <p className="text-sm text-foreground/70">
           Updated <time dateTime="2026-11-28">28 November 2026</time>
@@ -37,7 +37,8 @@ export default function PrivacyPage() {
         <PolicySection heading="Who runs this site">
           <p>
             Hi, I’m Xander Lauwens. I’m based in Belgium, and I’m responsible for the personal data
-            this site collects. If you have a privacy question or request, email me at{" "}
+            the web and SSH versions of my portfolio collect. If you have a privacy question or
+            request, email me at{" "}
             <a className={linkClass} href="mailto:contact@whoisxander.dev">contact@whoisxander.dev</a>.
           </p>
         </PolicySection>
@@ -68,9 +69,27 @@ export default function PrivacyPage() {
           </p>
           <p>
             Your browser remembers your theme and achievement progress. It also saves when you
-            last sent a message so the form can show the cooldown. For one connection-related
-            achievement, your browser sends this site a random identifier to check your progress.
-            You can clear these saved details in your browser’s site settings.
+            last sent a message so the form can show the cooldown. You can clear these saved
+            details in your browser’s site settings.
+          </p>
+        </PolicySection>
+
+        <PolicySection heading="SSH portfolio">
+          <p>
+            When you connect to the terminal portfolio at term.whoisxander.dev, the SSH app logs
+            your IP address and source port, the username and terminal type your SSH client sends,
+            and when the session starts and ends. It also records how long the session lasts. I use
+            these logs based on my legitimate interest in troubleshooting connection problems and
+            preventing abuse. The deployment is set up to clear the app’s logs when I redeploy it.
+          </p>
+          <p>
+            The SSH command you copy from this site can use a random identifier saved in your
+            browser as the SSH username. If you connect with it, the session log records the
+            username as “achievement visitor”. For interactive sessions, the app saves a hash of
+            the identifier and the time you connected in the portfolio database. The site uses
+            those records to award the optional <strong>Terminally Online</strong> achievement.
+            It deletes records older than 24 hours when it next runs its database cleanup. You can
+            clear the identifier from your browser’s site settings.
           </p>
         </PolicySection>
 
