@@ -1,5 +1,7 @@
-// Keep this separate from the integrity-protected achievement save.
-export const SSH_VISITOR_TOKEN_KEY = "whoisxander:ssh-visitor-token"
+import { hasSSHAchievementConsent, subscribeToPrivacyPreferences } from "@/lib/privacy-preferences"
+import { SSH_VISITOR_TOKEN_KEY } from "./ssh-config"
+
+export { SSH_VISITOR_TOKEN_KEY } from "./ssh-config"
 export const SSH_VISITOR_TOKEN_HEADER = "x-ssh-visitor-token"
 
 export function isSSHVisitorToken(value: unknown): value is string {
@@ -31,8 +33,17 @@ export function createSSHVisitorTokenStore(
   }
 }
 
-const browserToken = createSSHVisitorTokenStore(() => window.localStorage)
+let browserToken: ReturnType<typeof createSSHVisitorTokenStore> | undefined
 
 export function getSSHVisitorToken(): string | undefined {
-  return typeof window === "undefined" ? undefined : browserToken()
+  if (!hasSSHAchievementConsent()) return undefined
+  if (!browserToken) {
+    browserToken = createSSHVisitorTokenStore(() => window.localStorage)
+    const unsubscribePrivacy = subscribeToPrivacyPreferences(() => {
+      if (hasSSHAchievementConsent()) return
+      browserToken = undefined
+      unsubscribePrivacy()
+    })
+  }
+  return browserToken()
 }

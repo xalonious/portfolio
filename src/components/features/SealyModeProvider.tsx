@@ -6,6 +6,7 @@ import { getAchievementRuntime } from "@/lib/achievements"
 import { claimSealyRewardReveal, resetSealyRewards, setSealyModeActive, syncSealyEligibility } from "@/lib/sealy-mode"
 import { TouchGrassCinematicProvider, useTouchGrassCinematic } from "./TouchGrassCinematicProvider"
 import { useSealyMode } from "./useSealyMode"
+import { usePrivacyPreferences } from "./PrivacyConsent"
 
 const Neko = dynamic(() => import("@/components/ui/Neko"), { ssr: false })
 
@@ -58,8 +59,10 @@ function SealyRewardDialog({ onClose }: { onClose: () => void }) {
 
 export function SealyModeProvider({ children }: { children: ReactNode }) {
   const { eligible } = useSealyMode()
+  const achievementsAllowed = usePrivacyPreferences()?.achievements === true
   const [revealOpen, setRevealOpen] = useState(false)
   useEffect(() => {
+    if (!achievementsAllowed) return
     const runtime = getAchievementRuntime()
     if (!runtime) return
     const sync = () => syncSealyEligibility(runtime.engine.getSnapshot())
@@ -67,7 +70,7 @@ export function SealyModeProvider({ children }: { children: ReactNode }) {
     const unsubscribe = runtime.engine.subscribe(sync)
     const unsubscribeReset = runtime.engine.onReset(resetSealyRewards)
     return () => { unsubscribe(); unsubscribeReset() }
-  }, [])
+  }, [achievementsAllowed])
   const reveal = useCallback(() => {
     if (claimSealyRewardReveal()) setRevealOpen(true)
   }, [])

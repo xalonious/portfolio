@@ -1,6 +1,10 @@
 import type { Metadata } from "next"
 import Image from "next/image"
 import type { ReactNode } from "react"
+import { ACHIEVEMENT_STORAGE_KEY } from "@/lib/achievements/storage"
+import { SSH_VISITOR_TOKEN_KEY } from "@/lib/achievements/ssh-config"
+import { PRIVACY_PREFERENCES_DAYS, PRIVACY_PREFERENCES_KEY } from "@/lib/privacy-preferences"
+import { LEGACY_SEALY_MODE_STORAGE_KEY, SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY, THEME_STORAGE_KEY } from "@/lib/sealy-mode-preferences"
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -9,9 +13,48 @@ export const metadata: Metadata = {
 
 const linkClass = "font-medium text-primary-ink underline underline-offset-4 hover:text-foreground"
 
-function PolicySection({ heading, children }: { heading: string; children: ReactNode }) {
+const browserStorageEntries = [
+  {
+    name: "Theme preference",
+    keys: [THEME_STORAGE_KEY],
+    purpose: "Remembers your appearance settings.",
+    retention: "Until replaced or cleared from your browser.",
+  },
+  {
+    name: "Contact form cooldown",
+    keys: ["contact:lastSent"],
+    purpose: "Shows how long to wait before sending another message. The usual cooldown is five minutes.",
+    retention: "Cleared when the cooldown ends if the form is open, or when you next load it.",
+  },
+  {
+    name: "Privacy choices",
+    keys: [PRIVACY_PREFERENCES_KEY],
+    purpose: "Remembers which optional features you allow.",
+    retention: `Choices expire after ${PRIVACY_PREFERENCES_DAYS} days. The expired record stays until replaced or cleared.`,
+  },
+  {
+    name: "Achievement progress",
+    keys: [ACHIEVEMENT_STORAGE_KEY],
+    purpose: "Records your progress and unlocked achievements.",
+    retention: "Until achievement consent expires or is withdrawn.",
+  },
+  {
+    name: "Sealy Mode preferences",
+    keys: [SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY, LEGACY_SEALY_MODE_STORAGE_KEY],
+    purpose: "Remembers Sealy Mode rewards and settings.",
+    retention: "Until achievement consent expires or is withdrawn.",
+  },
+  {
+    name: "SSH visitor identifier",
+    keys: [SSH_VISITOR_TOKEN_KEY],
+    purpose: "Matches an SSH visit to this browser for achievement tracking.",
+    retention: "Until SSH matching consent expires or is withdrawn.",
+  },
+]
+
+function PolicySection({ heading, id, children }: { heading: string; id?: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 text-base leading-relaxed text-foreground/85">
+    <section id={id} className="scroll-mt-20 space-y-3 text-base leading-relaxed text-foreground/85">
       <h2 className="font-display text-2xl font-semibold text-foreground">{heading}</h2>
       {children}
     </section>
@@ -29,7 +72,7 @@ export default function PrivacyPage() {
           What happens to your data when you visit whoisxander.dev, connect over SSH, or send me a message.
         </p>
         <p className="text-sm text-foreground/70">
-          Updated <time dateTime="2026-11-28">28 November 2026</time>
+          Updated <time dateTime="2026-11-29">29 November 2026</time>
         </p>
       </header>
 
@@ -56,7 +99,7 @@ export default function PrivacyPage() {
           </p>
         </PolicySection>
 
-        <PolicySection heading="Security and browser storage">
+        <PolicySection heading="Site security">
           <p>
             My server receives connection details such as your IP address to serve pages and limit
             repeat form submissions. The homepage loads Cloudflare Turnstile. When you hit Send,
@@ -67,10 +110,46 @@ export default function PrivacyPage() {
               Turnstile privacy information
             </a>
           </p>
+        </PolicySection>
+
+        <PolicySection heading="Browser storage and privacy choices" id="browser-storage">
           <p>
-            Your browser remembers your theme and achievement progress. It also saves when you
-            last sent a message so the form can show the cooldown. You can clear these saved
-            details in your browser’s site settings.
+            This site uses local storage on whoisxander.dev. You can clear these entries through
+            your browser’s site settings.
+          </p>
+          <p>
+            You can opt into achievement progress on its own or also allow SSH matching. Where
+            these features involve personal data, I rely on your consent under Article 6(1)(a) of
+            the GDPR. You can browse the portfolio and connect over SSH with both features turned off.
+          </p>
+          <table className="w-full table-fixed border-collapse text-left text-sm leading-relaxed">
+            <thead className="border-y border-border text-foreground">
+              <tr>
+                <th scope="col" className="w-[36%] py-2 pr-2 font-semibold sm:pr-4">Storage</th>
+                <th scope="col" className="py-2 pr-2 font-semibold sm:pr-4">Purpose</th>
+                <th scope="col" className="py-2 font-semibold">Retention</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border border-b border-border">
+              {browserStorageEntries.map(({ name, keys, purpose, retention }) => (
+                <tr key={name} className="align-top">
+                  <th scope="row" className="py-2.5 pr-2 font-medium text-foreground sm:pr-4">
+                    {name}
+                    {keys.map(key => <code key={key} className="block break-all text-xs font-normal text-foreground/75">{key}</code>)}
+                  </th>
+                  <td className="py-2.5 pr-2 sm:pr-4">{purpose}</td>
+                  <td className="py-2.5">{retention}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            You can change or withdraw consent at any time through <strong>Privacy settings</strong> in the footer.
+            Any lawful processing that took place with your consent before you withdrew it remains lawful.
+            Turning off achievements deletes your saved progress and Sealy Mode settings from this
+            browser. Turning off SSH matching removes the identifier and its matching data from this
+            browser. When consent expires, the site clears the relevant entries while it’s open or
+            the next time you visit.
           </p>
         </PolicySection>
 
@@ -83,13 +162,14 @@ export default function PrivacyPage() {
             preventing abuse. The deployment is set up to clear the app’s logs when I redeploy it.
           </p>
           <p>
-            The SSH command you copy from this site can use a random identifier saved in your
-            browser as the SSH username. If you connect with it, the session log records the
+            If you allow SSH achievement matching, the site saves a random identifier under{" "}
+            <code className="break-all text-sm">{SSH_VISITOR_TOKEN_KEY}</code> and uses it as the
+            username in the copied SSH command. The website sends the identifier to my server to
+            check whether you connected. If you use that command, the session log records the
             username as “achievement visitor”. For interactive sessions, the app saves a hash of
-            the identifier and the time you connected in the portfolio database. The site uses
-            those records to award the optional <strong>Terminally Online</strong> achievement.
-            It deletes records older than 24 hours when it next runs its database cleanup. You can
-            clear the identifier from your browser’s site settings.
+            the identifier and the connection time in the portfolio database to award an achievement
+            for the visit. The site deletes records older than 24 hours on its next database cleanup.
+            With matching off, Copy gives you the plain SSH command.
           </p>
         </PolicySection>
 

@@ -1,5 +1,6 @@
 import type { AchievementProgress, AchievementState, JsonValue } from "./types"
 import { achievementChecksum } from "./integrity"
+import { SSH_ACHIEVEMENT_ID } from "./ssh-config"
 
 export const ACHIEVEMENT_STORAGE_KEY = "whoisxander:achievements"
 export const ACHIEVEMENT_STORAGE_VERSION = 2
@@ -100,13 +101,31 @@ export function decodeAchievementState(raw: string | null): StorageLoadResult {
   }
 }
 
-export function createAchievementStorage(getStorage: () => Pick<Storage, "getItem" | "setItem">): AchievementStorage {
+function withoutSSHMatchingProgress(state: AchievementState): AchievementState {
+  if (!Object.hasOwn(state.progress, SSH_ACHIEVEMENT_ID)) return state
+  const progress = { ...state.progress }
+  delete progress[SSH_ACHIEVEMENT_ID]
+  return { ...state, progress }
+}
+
+export function clearStoredSSHMatchingProgress(storage: Pick<Storage, "getItem" | "setItem">): void {
+  const saved = decodeAchievementState(storage.getItem(ACHIEVEMENT_STORAGE_KEY))
+  if (saved.status !== "loaded") return
+  const cleaned = withoutSSHMatchingProgress(saved.state)
+  if (cleaned !== saved.state) storage.setItem(ACHIEVEMENT_STORAGE_KEY, encodeAchievementState(cleaned))
+}
+
+export function createAchievementStorage(
+  getStorage: () => Pick<Storage, "getItem" | "setItem">,
+  allowsSSHMatching: () => boolean = () => true,
+): AchievementStorage {
   let lastObservedRaw: string | null | undefined
   let trusted: AchievementState | undefined
   let writable = true
 
   function writeTrusted(state: AchievementState): void {
-    const payload = JSON.parse(JSON.stringify(state)) as AchievementState
+    const allowed = allowsSSHMatching() ? state : withoutSSHMatchingProgress(state)
+    const payload = JSON.parse(JSON.stringify(allowed)) as AchievementState
     const raw = encodeAchievementState(payload)
     trusted = freezeAchievementState(payload)
     try {
@@ -126,6 +145,13 @@ export function createAchievementStorage(getStorage: () => Pick<Storage, "getIte
       return trusted ? { state: trusted, status: raw === null ? "missing" : "loaded", raw } : decodeAchievementState(raw)
     }
     if (trusted) {
+      // Privacy settings can remove matching progress directly, including from another tab.
+      const cleaned = withoutSSHMatchingProgress(trusted)
+      if (cleaned !== trusted && raw === encodeAchievementState(cleaned)) {
+        lastObservedRaw = raw
+        trusted = freezeAchievementState(cleaned)
+        return { state: trusted, status: "loaded", raw }
+      }
       lastObservedRaw = raw
       const state = trusted
       writeTrusted(state)

@@ -4,17 +4,21 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   useSyncExternalStore, type ReactNode,
 } from "react"
+import Link from "next/link"
 import { FiCheck, FiLock, FiRotateCcw, FiX } from "react-icons/fi"
 import { achievementRegistry, getAchievementRuntime } from "@/lib/achievements"
 import type { AchievementEngine } from "@/lib/achievements/engine"
 import type { AchievementDefinition, AchievementState } from "@/lib/achievements/types"
 import { achievementRarityColors, getAchievementDisplayProgress } from "@/lib/achievements/presentation"
 import { EMPTY_ACHIEVEMENT_STATE } from "@/lib/achievements/storage"
+import { savePrivacyChoices } from "@/lib/privacy-preferences"
 import { useTouchGrassCinematic } from "./TouchGrassCinematicProvider"
 import { SealyModeReward } from "./SealyModeReward"
+import { usePrivacyPreferences } from "./PrivacyConsent"
 
 const AchievementPanelContext = createContext<{ isOpen: boolean; openPanel: () => void; closePanel: () => void } | undefined>(undefined)
 const getServerSnapshot = () => EMPTY_ACHIEVEMENT_STATE
+const subscribeWhenDisabled = () => () => {}
 const dateFormatter = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" })
 const progressClassName = "block h-[3px] w-full overflow-hidden rounded-full border-0 bg-border accent-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-primary"
 
@@ -62,14 +66,14 @@ function AchievementRow({ achievement, state }: { achievement: AchievementDefini
   )
 }
 
-function AchievementPanelDialog({ engine, onClose }: { engine: AchievementEngine; onClose: () => void }) {
+function AchievementPanelDialog({ engine, onClose }: { engine?: AchievementEngine; onClose: () => void }) {
   const { launch } = useTouchGrassCinematic()
   const replay = () => {
     dialogRef.current?.close()
     onClose()
     launch("replay")
   }
-  const state = useSyncExternalStore(engine.subscribe, engine.getSnapshot, getServerSnapshot)
+  const state = useSyncExternalStore(engine?.subscribe ?? subscribeWhenDisabled, engine?.getSnapshot ?? getServerSnapshot, getServerSnapshot)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const resetButtonRef = useRef<HTMLButtonElement>(null)
@@ -83,7 +87,7 @@ function AchievementPanelDialog({ engine, onClose }: { engine: AchievementEngine
   const completed = Object.prototype.hasOwnProperty.call(state.unlocked, "touch-grass")
   const hasProgress = Object.keys(state.unlocked).length > 0 || Object.keys(state.progress).length > 0
   const resetProgress = () => {
-    if (!engine.reset()) {
+    if (!engine?.reset()) {
       setResetFeedback("error")
       return
     }
@@ -139,48 +143,65 @@ function AchievementPanelDialog({ engine, onClose }: { engine: AchievementEngine
           </div>
           <button ref={closeButtonRef} type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-border bg-card text-foreground hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary" aria-label="Close achievements" onClick={onClose} autoFocus><FiX size={20} /></button>
         </div>
-        <div className="mx-6 mb-6 max-sm:mx-5">
-          <p id="achievement-panel-summary" className="mb-3.5 text-xs" aria-live="polite"><strong className="text-[22px] font-medium">{earned}</strong><span className="text-foreground/65 light:text-muted-foreground"> / {total} unlocked</span></p>
-          <progress className={progressClassName} aria-label="Achievements unlocked" value={earned} max={total || 1} />
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] max-sm:px-5" data-lenis-prevent>
-          {total ? (
-            <div className="space-y-6">
-              {completed && <SealyModeReward onReplay={replay} />}
-              <section aria-labelledby="unlocked-achievements-title">
-                <h3 id="unlocked-achievements-title" className="mb-3 text-xs font-medium text-foreground">Unlocked <span className="text-foreground/50 light:text-muted-foreground">({earned})</span></h3>
-                {earned ? (
-                  <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Unlocked achievements">
-                    {unlockedAchievements.map(achievement => <AchievementRow key={achievement.id} achievement={achievement} state={state} />)}
-                  </ul>
-                ) : <p className="text-xs leading-relaxed text-foreground/55 light:text-muted-foreground">The first discovery is still ahead.</p>}
-              </section>
-              <section aria-labelledby="locked-achievements-title">
-                <h3 id="locked-achievements-title" className="mb-3 text-xs font-medium text-foreground">Locked <span className="text-foreground/50 light:text-muted-foreground">({lockedAchievements.length})</span></h3>
-                {lockedAchievements.length ? (
-                  <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Locked achievements">
-                    {lockedAchievements.map(achievement => <AchievementRow key={achievement.id} achievement={achievement} state={state} />)}
-                  </ul>
-                ) : <p className="text-xs leading-relaxed text-foreground/55 light:text-muted-foreground">Every mystery solved.</p>}
-              </section>
+        {!engine ? (
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 pb-4 max-sm:px-5" data-lenis-prevent>
+            <p id="achievement-panel-summary" className="text-sm leading-relaxed text-foreground/80">
+              This saves your progress and uses a random identifier to link an SSH visit to this browser for achievement tracking. You can choose progress only in the footer’s Privacy settings.{" "}
+              <Link href="/privacy#browser-storage" onClick={onClose} className="text-primary-ink underline underline-offset-4">Privacy policy</Link>
+            </p>
+            <button type="button" onClick={() => {
+              closeButtonRef.current?.focus()
+              savePrivacyChoices({ achievements: true, ssh: true })
+            }} className="min-h-11 rounded-sm border border-primary/60 bg-card px-4 py-2 text-sm font-semibold text-primary-ink hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              Enable achievements and SSH matching
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="mx-6 mb-6 max-sm:mx-5">
+              <p id="achievement-panel-summary" className="mb-3.5 text-xs" aria-live="polite"><strong className="text-[22px] font-medium">{earned}</strong><span className="text-foreground/65 light:text-muted-foreground"> / {total} unlocked</span></p>
+              <progress className={progressClassName} aria-label="Achievements unlocked" value={earned} max={total || 1} />
             </div>
-          ) : <p className="text-sm text-foreground/70 light:text-muted-foreground">More achievements are on the way.</p>}
-        </div>
-        <div className="shrink-0 border-t border-border px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:px-5">
-          {confirmingReset ? (
-            <div role="group" aria-labelledby="achievement-reset-title">
-              <p id="achievement-reset-title" className="text-xs font-medium">Reset your progress?</p>
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Are you sure you want to reset your progress? This can&apos;t be undone.</p>
-              <div className="mt-3 flex gap-3">
-                <button type="button" autoFocus className="min-h-11 rounded-sm border border-border px-3 text-xs hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={() => { setConfirmingReset(false); setResetFeedback(null) }}>Cancel</button>
-                <button type="button" className="min-h-11 rounded-sm bg-primary px-3 text-xs font-medium text-primary-foreground hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={resetProgress}>Reset everything</button>
-              </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] max-sm:px-5" data-lenis-prevent>
+              {total ? (
+                <div className="space-y-6">
+                  {completed && <SealyModeReward onReplay={replay} />}
+                  <section aria-labelledby="unlocked-achievements-title">
+                    <h3 id="unlocked-achievements-title" className="mb-3 text-xs font-medium text-foreground">Unlocked <span className="text-foreground/50 light:text-muted-foreground">({earned})</span></h3>
+                    {earned ? (
+                      <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Unlocked achievements">
+                        {unlockedAchievements.map(achievement => <AchievementRow key={achievement.id} achievement={achievement} state={state} />)}
+                      </ul>
+                    ) : <p className="text-xs leading-relaxed text-foreground/55 light:text-muted-foreground">The first discovery is still ahead.</p>}
+                  </section>
+                  <section aria-labelledby="locked-achievements-title">
+                    <h3 id="locked-achievements-title" className="mb-3 text-xs font-medium text-foreground">Locked <span className="text-foreground/50 light:text-muted-foreground">({lockedAchievements.length})</span></h3>
+                    {lockedAchievements.length ? (
+                      <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Locked achievements">
+                        {lockedAchievements.map(achievement => <AchievementRow key={achievement.id} achievement={achievement} state={state} />)}
+                      </ul>
+                    ) : <p className="text-xs leading-relaxed text-foreground/55 light:text-muted-foreground">Every mystery solved.</p>}
+                  </section>
+                </div>
+              ) : <p className="text-sm text-foreground/70 light:text-muted-foreground">More achievements are on the way.</p>}
             </div>
-          ) : (
-            <button ref={resetButtonRef} type="button" className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40" disabled={!hasProgress} onClick={() => { setConfirmingReset(true); setResetFeedback(null) }}><FiRotateCcw size={13} aria-hidden="true" />Reset progress</button>
-          )}
-          {resetFeedback && <p role={resetFeedback === "error" ? "alert" : "status"} className="mt-2 text-xs text-muted-foreground">{resetFeedback === "error" ? "Couldn’t reset progress. Please try again." : "Progress reset. A fresh start awaits."}</p>}
-        </div>
+            <div className="shrink-0 border-t border-border px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:px-5">
+              {confirmingReset ? (
+                <div role="group" aria-labelledby="achievement-reset-title">
+                  <p id="achievement-reset-title" className="text-xs font-medium">Reset your progress?</p>
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Are you sure you want to reset your progress? This can&apos;t be undone.</p>
+                  <div className="mt-3 flex gap-3">
+                    <button type="button" autoFocus className="min-h-11 rounded-sm border border-border px-3 text-xs hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={() => { setConfirmingReset(false); setResetFeedback(null) }}>Cancel</button>
+                    <button type="button" className="min-h-11 rounded-sm bg-primary px-3 text-xs font-medium text-primary-foreground hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={resetProgress}>Reset everything</button>
+                  </div>
+                </div>
+              ) : (
+                <button ref={resetButtonRef} type="button" className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40" disabled={!hasProgress} onClick={() => { setConfirmingReset(true); setResetFeedback(null) }}><FiRotateCcw size={13} aria-hidden="true" />Reset progress</button>
+              )}
+              {resetFeedback && <p role={resetFeedback === "error" ? "alert" : "status"} className="mt-2 text-xs text-muted-foreground">{resetFeedback === "error" ? "Couldn’t reset progress. Please try again." : "Progress reset. A fresh start awaits."}</p>}
+            </div>
+          </>
+        )}
       </div>
     </dialog>
   )
@@ -188,20 +209,18 @@ function AchievementPanelDialog({ engine, onClose }: { engine: AchievementEngine
 
 export function AchievementPanelProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
+  const achievementsAllowed = usePrivacyPreferences()?.achievements === true
   const [runtime, setRuntime] = useState<ReturnType<typeof getAchievementRuntime>>()
-  const openPanel = useCallback(() => {
-    getAchievementRuntime()
-    setIsOpen(true)
-  }, [])
+  const openPanel = useCallback(() => setIsOpen(true), [])
   const closePanel = useCallback(() => setIsOpen(false), [])
   const context = useMemo(() => ({ isOpen, openPanel, closePanel }), [isOpen, openPanel, closePanel])
 
-  useEffect(() => { setRuntime(getAchievementRuntime()) }, [])
+  useEffect(() => { setRuntime(getAchievementRuntime()) }, [achievementsAllowed])
 
   return (
     <AchievementPanelContext.Provider value={context}>
       {children}
-      {isOpen && runtime && <AchievementPanelDialog engine={runtime.engine} onClose={closePanel} />}
+      {isOpen && <AchievementPanelDialog engine={achievementsAllowed ? runtime?.engine : undefined} onClose={closePanel} />}
     </AchievementPanelContext.Provider>
   )
 }

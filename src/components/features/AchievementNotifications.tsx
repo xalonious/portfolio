@@ -13,6 +13,7 @@ import type { AchievementEngine } from "@/lib/achievements/engine"
 import type { AchievementNotificationQueue } from "@/lib/achievements/notifications"
 import { achievementRarityColors } from "@/lib/achievements/presentation"
 import { useAchievementPanel } from "./AchievementPanel"
+import { usePrivacyPreferences } from "./PrivacyConsent"
 import { useTouchGrassCinematic } from "./TouchGrassCinematicProvider"
 import styles from "./AchievementNotifications.module.css"
 
@@ -147,25 +148,36 @@ function SSHConnectionTracker({ engine }: { engine: AchievementEngine }) {
 
 export function AchievementNotifications({ publishedCaseStudyIds }: { publishedCaseStudyIds: readonly string[] }) {
   const pathname = usePathname()
+  const preferences = usePrivacyPreferences()
+  const achievementsAllowed = preferences?.achievements === true
   const [runtime, setRuntime] = useState<ReturnType<typeof getAchievementRuntime>>()
 
   useEffect(() => {
     updatePublishedCaseStudies(publishedCaseStudyIds)
     const current = getAchievementRuntime()
     setRuntime(current)
+    if (!current) return
     const removeConsole = installAchievementConsole()
     const removeDevtools = installAchievementDevtools()
-    const stopWatchingStorage = current ? listenForAchievementStorage(current.engine) : () => {}
+    const stopWatchingStorage = listenForAchievementStorage(current.engine)
     return () => {
       removeConsole()
       removeDevtools()
       stopWatchingStorage()
     }
-  }, [publishedCaseStudyIds])
+  }, [publishedCaseStudyIds, achievementsAllowed])
 
   useEffect(() => {
-    runtime?.engine.visitRoute(pathname)
-  }, [pathname, runtime])
+    if (achievementsAllowed) runtime?.engine.visitRoute(pathname)
+  }, [pathname, runtime, achievementsAllowed])
 
-  return runtime ? <><LateNightVisitTracker engine={runtime.engine} /><WebsiteTimeTracker engine={runtime.engine} /><SSHConnectionTracker engine={runtime.engine} /><NotificationHost engine={runtime.engine} queue={runtime.notifications} /></> : null
+  if (!achievementsAllowed || !runtime) return null
+  return (
+    <>
+      <LateNightVisitTracker engine={runtime.engine} />
+      <WebsiteTimeTracker engine={runtime.engine} />
+      {preferences?.ssh && <SSHConnectionTracker engine={runtime.engine} />}
+      <NotificationHost engine={runtime.engine} queue={runtime.notifications} />
+    </>
+  )
 }

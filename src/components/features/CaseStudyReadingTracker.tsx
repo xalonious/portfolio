@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react"
 import { emitAchievementEvent, getAchievementRuntime, updatePublishedCaseStudies } from "@/lib/achievements"
 import { CASE_STUDY_READING_FRACTION, CASE_STUDY_READING_MS, getReadingPosition, trackVisibleTime } from "@/lib/achievements/activity"
+import { usePrivacyPreferences } from "./PrivacyConsent"
 
 export function CaseStudyReadingTracker({
   id, publishedCaseStudyIds, className, children,
@@ -13,15 +14,17 @@ export function CaseStudyReadingTracker({
   children: ReactNode
 }) {
   const contentRef = useRef<HTMLDivElement>(null)
+  const achievementsAllowed = usePrivacyPreferences()?.achievements === true
 
   useEffect(() => {
-    if (!id || !publishedCaseStudyIds?.includes(id)) return
+    if (!achievementsAllowed || !id || !publishedCaseStudyIds?.includes(id)) return
     updatePublishedCaseStudies(publishedCaseStudyIds)
     const engine = getAchievementRuntime()?.engine
+    if (!engine) return
 
     let readingMs = 0
     let furthest = 0
-    let completed = engine?.getProgress("lore-master").ids?.includes(id) ?? false
+    let completed = engine.getProgress("lore-master").ids?.includes(id) ?? false
     let resetAt = performance.now()
     function position() {
       const rect = contentRef.current?.getBoundingClientRect()
@@ -51,7 +54,7 @@ export function CaseStudyReadingTracker({
     }, 1_000)
     window.addEventListener("scroll", onScroll, { passive: true })
     window.addEventListener("resize", onScroll)
-    const unsubscribeReset = engine?.onReset(() => {
+    const unsubscribeReset = engine.onReset(() => {
       readingMs = 0
       furthest = 0
       completed = false
@@ -59,12 +62,12 @@ export function CaseStudyReadingTracker({
       onScroll()
     })
     return () => {
-      unsubscribeReset?.()
+      unsubscribeReset()
       window.removeEventListener("scroll", onScroll)
       window.removeEventListener("resize", onScroll)
       stopClock()
     }
-  }, [id, publishedCaseStudyIds])
+  }, [id, publishedCaseStudyIds, achievementsAllowed])
 
   return <div ref={contentRef} className={className}>{children}</div>
 }

@@ -43,6 +43,17 @@ const contactLinkClass = "flex items-center gap-3 px-4 py-3 rounded-sm border li
 const contactLinkLabelClass = "text-xs light:text-muted-foreground uppercase tracking-wider"
 const contactLinkValueClass = "text-sm font-medium light:text-foreground light:group-hover:text-primary-ink transition-colors duration-200"
 
+function readContactCooldownEnd(): number {
+  try {
+    const timestamp = window.localStorage.getItem(STORAGE_KEY)
+    if (timestamp === null) return 0
+    const expiresAt = Number(timestamp) + COOLDOWN_SEC * 1000
+    if (Number.isFinite(expiresAt) && expiresAt > Date.now()) return expiresAt
+    window.localStorage.removeItem(STORAGE_KEY)
+  } catch {}
+  return 0
+}
+
 async function getTurnstileToken(container: HTMLElement, siteKey: string) {
   const turnstile = window.turnstile
   if (!turnstile) return null
@@ -82,25 +93,40 @@ export function ContactSection() {
   const [submissionStatus, setSubmissionStatus] = useState<"verifying" | "sending" | null>(null)
   const [cooldownLeft, setCooldownLeft] = useState(0)
   const turnstileContainer = useRef<HTMLDivElement>(null)
+  const unsavedCooldownEnd = useRef(0)
   const onCooldown = cooldownLeft > 0
 
   useEffect(() => {
-    const last = Number(localStorage.getItem(STORAGE_KEY) || 0)
-    const now = Date.now()
-    const diff = Math.max(0, Math.floor((last + COOLDOWN_SEC * 1000 - now) / 1000))
-    setCooldownLeft(diff)
-  }, [])
+    function syncCooldown() {
+      const expiresAt = Math.max(readContactCooldownEnd(), unsavedCooldownEnd.current)
+      setCooldownLeft(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)))
+    }
 
-  useEffect(() => {
-    if (!onCooldown) return
+    function onStorage(event: StorageEvent) {
+      if (event.key === STORAGE_KEY || event.key === null) syncCooldown()
+    }
 
-    const id = setInterval(() => {
-      const last = Number(localStorage.getItem(STORAGE_KEY) || 0)
-      setCooldownLeft(Math.max(0, Math.ceil((last + COOLDOWN_SEC * 1000 - Date.now()) / 1000)))
-    }, 1000)
-
-    return () => clearInterval(id)
+    syncCooldown()
+    window.addEventListener("storage", onStorage)
+    window.addEventListener("pageshow", syncCooldown)
+    const timer = onCooldown ? window.setInterval(syncCooldown, 1000) : undefined
+    return () => {
+      window.removeEventListener("storage", onStorage)
+      window.removeEventListener("pageshow", syncCooldown)
+      window.clearInterval(timer)
+    }
   }, [onCooldown])
+
+  function startCooldown(seconds: number) {
+    const expiresAt = Date.now() + seconds * 1000
+    try {
+      window.localStorage.setItem(STORAGE_KEY, String(expiresAt - COOLDOWN_SEC * 1000))
+      unsavedCooldownEnd.current = 0
+    } catch {
+      unsavedCooldownEnd.current = expiresAt
+    }
+    setCooldownLeft(seconds)
+  }
 
   const cooldownLabel = useMemo(() => {
     if (cooldownLeft <= 0) return ""
@@ -162,11 +188,7 @@ export function ContactSection() {
         const retryAfterSec =
           Number(res.headers.get("Retry-After")) || (json?.retryAfter ? Number(json.retryAfter) : 0)
         setError(json?.error || "You've sent a message recently. Please wait before trying again.")
-        if (retryAfterSec > 0) {
-          setCooldownLeft(retryAfterSec)
-          const now = Date.now()
-          localStorage.setItem(STORAGE_KEY, String(now - (COOLDOWN_SEC - retryAfterSec) * 1000))
-        }
+        if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) startCooldown(retryAfterSec)
         return
       }
 
@@ -189,9 +211,7 @@ export function ContactSection() {
         emitAchievementEvent("contact_used")
         setSent(true)
         setFormData({ name: "", email: "", message: "" })
-        const now = Date.now()
-        localStorage.setItem(STORAGE_KEY, String(now))
-        setCooldownLeft(COOLDOWN_SEC)
+        startCooldown(COOLDOWN_SEC)
       } else {
         setError(json?.error || "Something went wrong.")
       }

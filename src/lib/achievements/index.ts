@@ -2,7 +2,7 @@ import { AchievementEngine, EMPTY_ACHIEVEMENT_PROGRESS } from "./engine"
 import { AchievementNotificationQueue } from "./notifications"
 import { achievementRegistry, configurePublishedCaseStudies, customAchievementHandlers } from "./registry"
 import { ACHIEVEMENT_STORAGE_KEY, createAchievementStorage } from "./storage"
-import { getSSHVisitorToken } from "./ssh-token"
+import { hasAchievementConsent, hasSSHAchievementConsent, subscribeToPrivacyPreferences } from "@/lib/privacy-preferences"
 
 export { achievementRegistry } from "./registry"
 export type { AchievementDefinition, AchievementProgress, AchievementRarity, AchievementState, CustomAchievementHandler } from "./types"
@@ -16,14 +16,24 @@ let runtime: AchievementRuntime | undefined
 
 export function getAchievementRuntime(): AchievementRuntime | undefined {
   if (typeof window === "undefined") return undefined
+  if (!hasAchievementConsent()) return undefined
   if (!runtime) {
-    getSSHVisitorToken()
+    let active = true
     const engine = new AchievementEngine(
       achievementRegistry,
-      createAchievementStorage(() => window.localStorage),
+      createAchievementStorage(() => {
+        if (!active || !hasAchievementConsent()) throw new Error("Achievement storage is disabled")
+        return window.localStorage
+      }, hasSSHAchievementConsent),
       customAchievementHandlers,
     )
     runtime = { engine, notifications: new AchievementNotificationQueue(engine) }
+    const unsubscribePrivacy = subscribeToPrivacyPreferences(() => {
+      if (hasAchievementConsent()) return
+      active = false
+      runtime = undefined
+      unsubscribePrivacy()
+    })
     engine.onUnlock(({ achievement }) => {
       if (achievement.id === "cheater-cheater") {
         console.log(`[whoisxander.dev] Suspicious activity detected.

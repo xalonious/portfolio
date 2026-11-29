@@ -2,6 +2,7 @@ import type { AchievementEngine } from "./engine"
 import type { AchievementProgress } from "./types"
 import { SSH_ACHIEVEMENT_ID, SSH_CONNECTED_EVENT, SSH_WATCH_EVENT } from "./ssh-config"
 import { getSSHVisitorToken, SSH_VISITOR_TOKEN_HEADER } from "./ssh-token"
+import { hasSSHAchievementConsent, subscribeToPrivacyPreferences } from "@/lib/privacy-preferences"
 
 function watchingSince(progress: AchievementProgress): number | undefined {
   const custom = progress.custom
@@ -10,7 +11,7 @@ function watchingSince(progress: AchievementProgress): number | undefined {
 }
 
 export function watchSSHPortfolio(engine: AchievementEngine, request: typeof fetch = fetch, now: () => number = Date.now, getToken = getSSHVisitorToken): () => void {
-  if (typeof window === "undefined" || typeof document === "undefined" || engine.isUnlocked(SSH_ACHIEVEMENT_ID)) return () => {}
+  if (typeof document === "undefined" || !hasSSHAchievementConsent() || engine.isUnlocked(SSH_ACHIEVEMENT_ID)) return () => {}
   let stopped = false
   let active: AbortController | undefined
   let timeout: ReturnType<typeof setTimeout> | undefined
@@ -23,12 +24,13 @@ export function watchSSHPortfolio(engine: AchievementEngine, request: typeof fet
     window.removeEventListener("focus", check)
     document.removeEventListener("visibilitychange", onVisibility)
     unsubscribe()
+    unsubscribePrivacy()
     active?.abort()
     if (timeout !== undefined) clearTimeout(timeout)
   }
 
   async function check() {
-    if (stopped || document.visibilityState !== "visible" || active) return
+    if (stopped || !hasSSHAchievementConsent() || document.visibilityState !== "visible" || active) return
     engine.refreshStorage()
     if (engine.isUnlocked(SSH_ACHIEVEMENT_ID)) { stop(); return }
     const currentTime = now()
@@ -63,6 +65,9 @@ export function watchSSHPortfolio(engine: AchievementEngine, request: typeof fet
   }
 
   const onVisibility = () => { if (document.visibilityState === "visible") void check() }
+  const unsubscribePrivacy = subscribeToPrivacyPreferences(() => {
+    if (!hasSSHAchievementConsent()) stop()
+  })
   unsubscribe = engine.subscribe(() => { if (engine.isUnlocked(SSH_ACHIEVEMENT_ID)) stop() })
   window.addEventListener("focus", check)
   document.addEventListener("visibilitychange", onVisibility)

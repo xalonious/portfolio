@@ -37,7 +37,7 @@ export const dialogue = defineDialogue({
     ],
   },
   "what-is-this": {
-    xander: "an easter egg. you press the code, something happens. congrats, you won a conversation with me. and an achievement. apparently we do those now.",
+    xander: "an easter egg. you press the code, something happens. congrats, you won a conversation with me. there's an achievement for this too, if you've enabled those.",
     replies: [
       { label: "this site has achievements??",    next: "achievements.intro" },
       { label: "incredible prize",                next: "prize-sarcasm"    },
@@ -716,8 +716,8 @@ export const dialogue = defineDialogue({
     ],
   },
   "achievements.ssh": {
-    xander: "yes. two applications coordinate to confirm you opened a terminal. all so a tiny popup can say 'terminally online'.",
-    claude: "an unreasonable amount of engineering went into those two words",
+    xander: "yes. two applications coordinate to confirm you opened a terminal. all so a tiny popup can give you credit for it.",
+    claude: "an unreasonable amount of engineering went into that popup",
     replies: [
       { label: "how do i try the ssh version",    next: "ssh-egg" },
       { label: "what else did you overengineer",  next: "cms.intro" },

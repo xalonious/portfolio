@@ -2,6 +2,7 @@ import { getAchievementRuntime } from "./achievements"
 import { ACHIEVEMENT_TAMPER_EVENT } from "./achievements/storage"
 import type { AchievementState } from "./achievements/types"
 import { applyBaseTheme, applySealyOverride, getTheme } from "./theme"
+import { hasAchievementConsent, subscribeToPrivacyPreferences } from "./privacy-preferences"
 import { readThemePreference, THEME_STORAGE_KEY, THEME_PREFERENCE_EVENT, LEGACY_SEALY_MODE_STORAGE_KEY, SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY } from "./sealy-mode-preferences"
 
 export type SealyModeState = { eligible: boolean; active: boolean; companionEnabled: boolean }
@@ -13,6 +14,7 @@ const revealed = new Set<string>()
 let checkingPreferences = false
 let lastObservedTheme: string | null | undefined
 let themeEditTimer: number | undefined
+let unsubscribePrivacy: (() => void) | undefined
 
 function read(key: string): string | null {
   try { return window.localStorage.getItem(key) } catch { return null }
@@ -56,7 +58,7 @@ function migrateLegacyPreference(): void {
 }
 
 function refreshPreferences(): void {
-  if (checkingPreferences) return
+  if (checkingPreferences || !hasAchievementConsent()) return
   checkingPreferences = true
   try {
     const preference = readThemePreference(read(THEME_STORAGE_KEY), getTheme())
@@ -75,13 +77,14 @@ function refreshPreferences(): void {
 }
 
 export function initializeSealyMode(): void {
-  if (initialized || typeof window === "undefined") return
+  if (initialized || !hasAchievementConsent()) return
   initialized = true
   migrateLegacyPreference()
   refreshPreferences()
 }
 
 export function resetSealyRewards(): void {
+  if (!hasAchievementConsent()) return
   revealed.clear()
   commit(DEFAULT_STATE)
   persistMode()
@@ -91,6 +94,7 @@ export function resetSealyRewards(): void {
 }
 
 export function syncSealyEligibility(achievements: AchievementState): void {
+  if (!hasAchievementConsent()) return
   initializeSealyMode()
   if (checkingPreferences) return
   if (read(THEME_STORAGE_KEY) !== lastObservedTheme) {
@@ -103,6 +107,7 @@ export function syncSealyEligibility(achievements: AchievementState): void {
 }
 
 export function setSealyModeActive(active: boolean): boolean {
+  if (!hasAchievementConsent()) return !active
   initializeSealyMode()
   const runtime = getAchievementRuntime()
   const achievements = runtime?.engine.getSnapshot()
@@ -114,6 +119,7 @@ export function setSealyModeActive(active: boolean): boolean {
 }
 
 export function setSealyCompanionEnabled(enabled: boolean): void {
+  if (!hasAchievementConsent()) return
   initializeSealyMode()
   if (!state.eligible) return
   commit({ ...state, companionEnabled: enabled })
@@ -139,7 +145,7 @@ function onStorage(event: StorageEvent): void {
 
 function onVisibility(): void { if (document.visibilityState === "visible") refreshPreferences() }
 function checkForThemeEdits(): void {
-  if (read(THEME_STORAGE_KEY) !== lastObservedTheme) refreshPreferences()
+  if (hasAchievementConsent() && read(THEME_STORAGE_KEY) !== lastObservedTheme) refreshPreferences()
 }
 
 export const getSealyModeSnapshot = () => state
@@ -151,6 +157,15 @@ export function subscribeToSealyMode(listener: () => void): () => void {
     window.addEventListener("focus", refreshPreferences)
     window.addEventListener("pageshow", refreshPreferences)
     document.addEventListener("visibilitychange", onVisibility)
+    unsubscribePrivacy = subscribeToPrivacyPreferences(() => {
+      if (hasAchievementConsent()) initializeSealyMode()
+      else {
+        initialized = false
+        revealed.clear()
+        lastObservedTheme = undefined
+        commit(DEFAULT_STATE)
+      }
+    })
     themeEditTimer = window.setInterval(checkForThemeEdits, 500)
   }
   subscribers.add(listener)
@@ -163,6 +178,8 @@ export function subscribeToSealyMode(listener: () => void): () => void {
       window.removeEventListener("focus", refreshPreferences)
       window.removeEventListener("pageshow", refreshPreferences)
       document.removeEventListener("visibilitychange", onVisibility)
+      unsubscribePrivacy?.()
+      unsubscribePrivacy = undefined
       if (themeEditTimer !== undefined) window.clearInterval(themeEditTimer)
       themeEditTimer = undefined
     }
