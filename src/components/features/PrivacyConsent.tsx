@@ -53,7 +53,7 @@ function PrivacySettings({ initial, onClose }: { initial: PrivacyChoices; onClos
           <h2 id="privacy-settings-title" className="font-display text-2xl font-semibold">Privacy settings</h2>
           <p id="privacy-settings-description" className="mt-2 text-sm leading-relaxed text-foreground/80">
             Achievements are disabled until you allow achievement storage. Turning an option off clears its saved data from this browser.{" "}
-            <Link href="/privacy#browser-storage" onClick={onClose} className="text-primary-ink underline underline-offset-4 hover:text-foreground">Privacy policy</Link>
+            <Link href="/privacy" onClick={onClose} className="text-primary-ink underline underline-offset-4 hover:text-foreground">Privacy policy</Link>
           </p>
         </div>
         <button type="button" autoFocus onClick={onClose} aria-label="Close privacy settings"
@@ -108,7 +108,7 @@ export function PrivacyConsentProvider({ children }: { children: ReactNode }) {
           </p>
           <p className="mt-2 text-sm leading-relaxed text-foreground/80">
             You can change or withdraw your consent anytime through <strong>Privacy settings</strong> in the footer.{" "}
-            <Link href="/privacy#browser-storage" className="text-primary-ink underline underline-offset-4 hover:text-foreground">Privacy policy</Link>
+            <Link href="/privacy" className="text-primary-ink underline underline-offset-4 hover:text-foreground">Privacy policy</Link>
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" className={buttonClass} onClick={() => savePrivacyChoices(optionalOn)}>Accept all</button>

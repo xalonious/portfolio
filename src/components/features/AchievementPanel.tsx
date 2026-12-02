@@ -147,7 +147,7 @@ function AchievementPanelDialog({ engine, onClose }: { engine?: AchievementEngin
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 pb-4 max-sm:px-5" data-lenis-prevent>
             <p id="achievement-panel-summary" className="text-sm leading-relaxed text-foreground/80">
               This saves your progress and uses a random identifier to link an SSH visit to this browser for achievement tracking. You can choose progress only in the footer’s Privacy settings.{" "}
-              <Link href="/privacy#browser-storage" onClick={onClose} className="text-primary-ink underline underline-offset-4">Privacy policy</Link>
+              <Link href="/privacy" onClick={onClose} className="text-primary-ink underline underline-offset-4">Privacy policy</Link>
             </p>
             <button type="button" onClick={() => {
               closeButtonRef.current?.focus()
