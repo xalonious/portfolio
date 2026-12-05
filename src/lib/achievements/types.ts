@@ -33,6 +33,7 @@ export type AchievementProgress = {
 
 export type AchievementState = {
   readonly version: 2
+  readonly resetId?: string
   readonly unlocked: Readonly<Record<string, number>>
   readonly progress: Readonly<Record<string, AchievementProgress>>
   readonly soundMuted: boolean

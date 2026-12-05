@@ -61,8 +61,8 @@ function refreshPreferences(): void {
   if (checkingPreferences || !hasAchievementConsent()) return
   checkingPreferences = true
   try {
-    const preference = readThemePreference(read(THEME_STORAGE_KEY), getTheme())
     const runtime = getAchievementRuntime()
+    const preference = readThemePreference(read(THEME_STORAGE_KEY), getTheme())
     const eligible = !!runtime && isEligible(runtime.engine.getSnapshot())
     const denied = preference.sealy && !eligible
     const accepted = denied && lastObservedTheme !== undefined ? readThemePreference(lastObservedTheme) : preference

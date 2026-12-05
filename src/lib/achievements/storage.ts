@@ -15,7 +15,7 @@ export const EMPTY_ACHIEVEMENT_STATE: AchievementState = Object.freeze({
 
 export type StorageLoadResult = {
   state: AchievementState
-  status: "missing" | "loaded" | "malformed" | "integrity-mismatch" | "tampered" | "unsupported-version" | "unavailable"
+  status: "missing" | "loaded" | "reset" | "malformed" | "integrity-mismatch" | "tampered" | "unsupported-version" | "unavailable"
   raw: string | null
 }
 
@@ -23,7 +23,7 @@ export type AchievementStorage = {
   load: () => StorageLoadResult
   inspect?: () => StorageLoadResult | undefined
   save: (state: AchievementState) => StorageLoadResult | undefined | void
-  reset: () => boolean
+  reset: () => StorageLoadResult | undefined
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -54,7 +54,8 @@ function isProgress(value: unknown): value is AchievementProgress {
 }
 
 function isState(value: Record<string, unknown>): boolean {
-  if (!hasOnlyKeys(value, ["version", "unlocked", "progress", "soundMuted"])) return false
+  if (!hasOnlyKeys(value, ["version", "resetId", "unlocked", "progress", "soundMuted"])) return false
+  if (value.resetId !== undefined && (typeof value.resetId !== "string" || !/^[a-f0-9]{32}$/.test(value.resetId))) return false
   const latestTimestamp = Date.now() + 24 * 60 * 60 * 1000
   if (!isRecord(value.unlocked) || !Object.entries(value.unlocked).every(([id, time]) => id.length > 0 && isNonnegativeNumber(time) && Number.isSafeInteger(time) && time <= latestTimestamp)) return false
   if (!isRecord(value.progress) || !Object.entries(value.progress).every(([id, saved]) => id.length > 0 && isProgress(saved))) return false
@@ -144,30 +145,24 @@ export function createAchievementStorage(
       if (!force) return undefined
       return trusted ? { state: trusted, status: raw === null ? "missing" : "loaded", raw } : decodeAchievementState(raw)
     }
-    if (trusted) {
-      // Privacy settings can remove matching progress directly, including from another tab.
-      const cleaned = withoutSSHMatchingProgress(trusted)
-      if (cleaned !== trusted && raw === encodeAchievementState(cleaned)) {
-        lastObservedRaw = raw
-        trusted = freezeAchievementState(cleaned)
-        return { state: trusted, status: "loaded", raw }
-      }
-      lastObservedRaw = raw
-      const state = trusted
-      writeTrusted(state)
-      return { state, status: "tampered", raw }
-    }
     lastObservedRaw = raw
     const result = decodeAchievementState(raw)
     writable = result.status !== "unsupported-version"
 
+    if (result.status === "malformed" || result.status === "integrity-mismatch" || (result.status === "missing" && trusted)) {
+      const state = trusted ?? EMPTY_ACHIEVEMENT_STATE
+      writeTrusted(state)
+      return { state, status: "tampered", raw }
+    }
+
     if (result.status === "missing") {
       trusted = EMPTY_ACHIEVEMENT_STATE
     } else if (result.status === "loaded") {
+      const reset = trusted && result.state.resetId !== undefined && result.state.resetId !== trusted.resetId
       trusted = result.state
-    } else if (result.status === "malformed" || result.status === "integrity-mismatch") {
-      writeTrusted(EMPTY_ACHIEVEMENT_STATE)
-      return { state: EMPTY_ACHIEVEMENT_STATE, status: "tampered", raw }
+      if (reset) return { ...result, status: "reset" }
+    } else {
+      trusted = undefined
     }
     return result
   }
@@ -176,13 +171,15 @@ export function createAchievementStorage(
     load: () => read(true)!,
     inspect: () => read(),
     reset() {
-      const raw = encodeAchievementState(EMPTY_ACHIEVEMENT_STATE)
+      const resetId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("")
+      const state = Object.freeze({ ...EMPTY_ACHIEVEMENT_STATE, resetId })
+      const raw = encodeAchievementState(state)
       try { getStorage().setItem(ACHIEVEMENT_STORAGE_KEY, raw) }
-      catch { return false }
-      trusted = EMPTY_ACHIEVEMENT_STATE
+      catch { return undefined }
+      trusted = state
       lastObservedRaw = raw
       writable = true
-      return true
+      return { state, status: "reset", raw }
     },
     save(state) {
       const changed = read()

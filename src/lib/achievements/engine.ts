@@ -75,9 +75,11 @@ export class AchievementEngine {
   }
 
   reset = (): boolean => {
-    if (this.storage && !this.storage.reset()) return false
-    this.pendingIntegrityFailure = false
-    this.applyStorageResult({ state: EMPTY_ACHIEVEMENT_STATE, status: "missing", raw: null })
+    const result: StorageLoadResult | undefined = this.storage
+      ? this.storage.reset()
+      : { state: EMPTY_ACHIEVEMENT_STATE, status: "reset", raw: null }
+    if (!result) return false
+    this.applyStorageResult(result)
     return true
   }
 
@@ -86,7 +88,7 @@ export class AchievementEngine {
     this.state = result.state
     this.lastPath = undefined
     this.pendingIntegrityFailure ||= result.status === "tampered"
-    if (result.status === "missing") {
+    if (result.status === "missing" || result.status === "reset") {
       this.pendingIntegrityFailure = false
       for (const listener of this.resetListeners) {
         try { listener() } catch {}
