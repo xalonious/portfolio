@@ -1,8 +1,7 @@
 import { SSH_VISITOR_TOKEN_KEY } from "./achievements/ssh-config"
 import { ACHIEVEMENT_STORAGE_KEY, clearStoredSSHMatchingProgress } from "./achievements/storage"
 import {
-  LEGACY_SEALY_MODE_STORAGE_KEY, SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY,
-  THEME_STORAGE_KEY, readThemePreference,
+  SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY, THEME_STORAGE_KEY, readThemePreference,
 } from "./sealy-mode-preferences"
 
 export const PRIVACY_PREFERENCES_KEY = "whoisxander:privacy"
@@ -57,7 +56,6 @@ function clearDisabledStorage() {
       return
     }
     storage.removeItem(ACHIEVEMENT_STORAGE_KEY)
-    storage.removeItem(LEGACY_SEALY_MODE_STORAGE_KEY)
     storage.removeItem(SEALY_COMPANION_STORAGE_KEY)
     storage.removeItem(SEALY_REVEAL_STORAGE_KEY)
     const theme = readThemePreference(storage.getItem(THEME_STORAGE_KEY))

@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { ACHIEVEMENT_STORAGE_KEY } from "@/lib/achievements/storage"
 import { SSH_VISITOR_TOKEN_KEY } from "@/lib/achievements/ssh-config"
 import { PRIVACY_PREFERENCES_DAYS, PRIVACY_PREFERENCES_KEY } from "@/lib/privacy-preferences"
-import { LEGACY_SEALY_MODE_STORAGE_KEY, SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY, THEME_STORAGE_KEY } from "@/lib/sealy-mode-preferences"
+import { SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY, THEME_STORAGE_KEY } from "@/lib/sealy-mode-preferences"
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -40,7 +40,7 @@ const browserStorageEntries = [
   },
   {
     name: "Sealy Mode preferences",
-    keys: [SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY, LEGACY_SEALY_MODE_STORAGE_KEY],
+    keys: [SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY],
     purpose: "Remembers Sealy Mode rewards and settings.",
     retention: "Until achievement consent expires or is withdrawn.",
   },

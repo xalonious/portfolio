@@ -1,7 +1,7 @@
 import { emitAchievementEvent } from "@/lib/achievements"
 import { ACHIEVEMENT_STORAGE_KEY } from "@/lib/achievements/storage"
 import { PRIVACY_PREFERENCES_KEY, readPrivacyPreferences } from "./privacy-preferences"
-import { canRestoreSealyTheme, readThemePreference, THEME_STORAGE_KEY, THEME_PREFERENCE_EVENT, LEGACY_SEALY_MODE_STORAGE_KEY } from "./sealy-mode-preferences"
+import { canRestoreSealyTheme, readThemePreference, THEME_STORAGE_KEY, THEME_PREFERENCE_EVENT } from "./sealy-mode-preferences"
 
 export type Theme = "dark" | "light"
 export { THEME_STORAGE_KEY } from "./sealy-mode-preferences"
@@ -16,9 +16,6 @@ export const themeBootstrap = `(() => {
       const save = localStorage.getItem("${ACHIEVEMENT_STORAGE_KEY}")
       const restore = ${canRestoreSealyTheme.toString()}
       sealy = restore(raw, save)
-      if (raw === null || raw === "dark" || raw === "light") {
-        sealy = restore(localStorage.getItem("${LEGACY_SEALY_MODE_STORAGE_KEY}"), save, true)
-      }
     }
   } catch {}
   const root = document.documentElement

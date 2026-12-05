@@ -3,7 +3,7 @@ import { ACHIEVEMENT_TAMPER_EVENT } from "./achievements/storage"
 import type { AchievementState } from "./achievements/types"
 import { applyBaseTheme, applySealyOverride, getTheme } from "./theme"
 import { hasAchievementConsent, subscribeToPrivacyPreferences } from "./privacy-preferences"
-import { readThemePreference, THEME_STORAGE_KEY, THEME_PREFERENCE_EVENT, LEGACY_SEALY_MODE_STORAGE_KEY, SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY } from "./sealy-mode-preferences"
+import { readThemePreference, THEME_STORAGE_KEY, THEME_PREFERENCE_EVENT, SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY } from "./sealy-mode-preferences"
 
 export type SealyModeState = { eligible: boolean; active: boolean; companionEnabled: boolean }
 const DEFAULT_STATE: SealyModeState = Object.freeze({ eligible: false, active: false, companionEnabled: true })
@@ -42,21 +42,6 @@ function companionPreference(): boolean {
   return raw !== "false"
 }
 
-function migrateLegacyPreference(): void {
-  const legacy = read(LEGACY_SEALY_MODE_STORAGE_KEY)
-  if (legacy === null) return
-  const raw = read(THEME_STORAGE_KEY)
-  if (raw === null || raw === "dark" || raw === "light") {
-    let enabled = false
-    try {
-      const value = JSON.parse(legacy)
-      enabled = value?.version === 1 && value.enabled === true
-    } catch {}
-    if (!write(THEME_STORAGE_KEY, JSON.stringify({ ...readThemePreference(raw), sealy: enabled }))) return
-  }
-  try { window.localStorage.removeItem(LEGACY_SEALY_MODE_STORAGE_KEY) } catch {}
-}
-
 function refreshPreferences(): void {
   if (checkingPreferences || !hasAchievementConsent()) return
   checkingPreferences = true
@@ -79,7 +64,6 @@ function refreshPreferences(): void {
 export function initializeSealyMode(): void {
   if (initialized || !hasAchievementConsent()) return
   initialized = true
-  migrateLegacyPreference()
   refreshPreferences()
 }
 
@@ -88,7 +72,7 @@ export function resetSealyRewards(): void {
   revealed.clear()
   commit(DEFAULT_STATE)
   persistMode()
-  for (const key of [LEGACY_SEALY_MODE_STORAGE_KEY, SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY]) {
+  for (const key of [SEALY_COMPANION_STORAGE_KEY, SEALY_REVEAL_STORAGE_KEY]) {
     try { window.localStorage.removeItem(key) } catch {}
   }
 }
