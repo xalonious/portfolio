@@ -1,6 +1,7 @@
 import crypto from "node:crypto"
 import { MEDIA_PUBLIC_PATH } from "@/lib/cms/config"
 import { getDatabase, runTransaction } from "@/lib/cms/database"
+import { technologyIconIsReferenced } from "@/lib/cms/content-repository"
 import {
   deleteMediaAssetFiles,
   getMediaAssetsByPublicPaths,
@@ -468,15 +469,16 @@ export function deleteProject(projectId: string) {
     collectJsonMediaPaths(row.document_json, mediaPaths)
   }
 
-  const mediaAssets = getMediaAssetsByPublicPaths(mediaPaths)
-
-  runTransaction(() => {
+  const mediaAssets = runTransaction(() => {
+    const removableAssets = getMediaAssetsByPublicPaths(mediaPaths)
+      .filter(asset => !technologyIconIsReferenced(asset.publicPath))
     database.prepare("DELETE FROM projects WHERE id = ?").run(projectId)
 
     const deleteMedia = database.prepare("DELETE FROM media WHERE id = ?")
-    for (const asset of mediaAssets) {
+    for (const asset of removableAssets) {
       deleteMedia.run(asset.id)
     }
+    return removableAssets
   })
 
   const failures = deleteMediaAssetFiles(mediaAssets)

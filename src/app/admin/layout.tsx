@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { ContentNavigation } from "@/components/admin/ContentNavigation"
 
 export const metadata: Metadata = {
   title: "Portfolio CMS",
@@ -13,5 +14,5 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode
 }) {
-  return children
+  return <><ContentNavigation />{children}</>
 }

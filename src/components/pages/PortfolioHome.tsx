@@ -7,6 +7,8 @@ import { TechRadar } from "@/components/sections/TechRadar"
 import { ProjectList } from "@/components/sections/ProjectList"
 import { ContactSection } from "@/components/sections/ContactSection"
 import { Story } from "@/components/sections/Story"
+import { ExperienceEducation } from "@/components/sections/ExperienceEducation"
+import type { PublishedPortfolio } from "@/lib/cms/published-content"
 import { ScrambleText } from "@/components/ui/ScrambleText"
 import { PrimaryButton, GhostButton } from "@/components/ui/MagneticButton"
 import { DiscordStatus } from "@/components/ui/DiscordStatus"
@@ -64,9 +66,11 @@ function TerminalHint({ className = "" }: { className?: string }) {
 export function PortfolioHome({
   featuredProjects,
   initialCodingYears,
+  content,
 }: {
   featuredProjects: Project[]
   initialCodingYears: number
+  content: PublishedPortfolio
 }) {
   const codingYears = useCodingYears(initialCodingYears)
 
@@ -176,7 +180,8 @@ export function PortfolioHome({
           <TerminalHint />
         </motion.div>
       </section>
-      <Story codingYears={codingYears} />
+      <Story codingYears={codingYears} primaryStack={content.primaryStack} />
+      <ExperienceEducation experiences={content.experiences} education={content.education} />
       <section id="projects" className="py-20 sm:py-28 px-6 scroll-mt-24">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-14">
@@ -207,7 +212,7 @@ export function PortfolioHome({
           <p className="text-xs uppercase tracking-[0.2em] light:text-primary-ink font-medium mb-2">Tools of the trade</p>
           <h2 className="font-display text-4xl sm:text-5xl font-bold light:text-foreground">Tech Stack</h2>
         </div>
-        <TechRadar />
+        <TechRadar technologies={content.radar} categories={content.categories} />
       </section>
       <ContactSection />
     </div>

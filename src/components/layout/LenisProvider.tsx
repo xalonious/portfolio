@@ -1,10 +1,11 @@
 "use client"
 
 import { useEffect, type ReactNode } from "react"
+import type LenisInstance from "lenis"
 
 export function LenisProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
-    let lenis: any
+    let lenis: LenisInstance | undefined
     let rafId: number
 
     const onKonamiToggle = (event: Event) => {
@@ -19,15 +20,16 @@ export function LenisProvider({ children }: { children: ReactNode }) {
     async function init() {
       const { default: Lenis } = await import("lenis")
 
-      lenis = new Lenis({
+      const instance = new Lenis({
         duration: 1.2,
         easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
         touchMultiplier: 1.5,
       })
+      lenis = instance
 
       function raf(time: number) {
-        lenis.raf(time)
+        instance.raf(time)
         rafId = requestAnimationFrame(raf)
       }
 

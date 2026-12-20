@@ -10,7 +10,7 @@ export default async function AdminDashboardPage() {
   const projects = listAdminProjects()
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-6 pb-24 pt-28 sm:pt-32">
+    <main className="mx-auto min-h-screen max-w-6xl px-6 pb-24 pt-8">
       <header className="flex flex-col gap-6 border-b light:border-border pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.2em] light:text-primary-ink">

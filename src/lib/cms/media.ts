@@ -61,6 +61,17 @@ function rowToMediaAsset(row: MediaRow): MediaAsset {
   }
 }
 
+export function listRasterMedia() {
+  return getDatabase().prepare(`
+    SELECT public_path AS publicPath, original_name AS originalName FROM media
+    WHERE mime_type IN ('image/webp', 'image/png', 'image/jpeg', 'image/avif')
+    ORDER BY created_at DESC, id
+  `).all().map(row => ({
+    publicPath: String(row.publicPath),
+    originalName: String(row.originalName),
+  }))
+}
+
 export function getMediaAssetsByPublicPaths(publicPaths: Iterable<string>) {
   const statement = getDatabase().prepare(
     `SELECT id, storage_key, public_path, original_name, mime_type,

@@ -4,10 +4,11 @@ import { motion } from "framer-motion"
 import { useEffect, useState } from "react"
 import { ContributionSnake } from "@/components/sections/ContributionSnake"
 import type { GitHubStats } from "@/lib/github-stats"
+import type { Technology } from "@/lib/cms/content-schema"
 
 const numberFormat = new Intl.NumberFormat("en-US", { useGrouping: false })
 
-export function Story({ codingYears }: { codingYears: number }) {
+export function Story({ codingYears, primaryStack }: { codingYears: number; primaryStack: Technology[] }) {
   const [githubStats, setGithubStats] = useState<GitHubStats>({ projects: null, contributions: null })
 
   useEffect(() => {
@@ -117,19 +118,19 @@ export function Story({ codingYears }: { codingYears: number }) {
                 ))}
               </ul>
             </div>
-            <div>
+            {primaryStack.length > 0 && <div>
               <p className="text-xs uppercase tracking-[0.2em] light:text-muted-foreground mb-5">Primary stack</p>
               <div className="flex flex-wrap gap-2">
-                {["TypeScript", "React", "Node.js", "Express", "Tailwind", "Prisma", "MySQL"].map((tech) => (
+                {primaryStack.map((tech) => (
                   <span
-                    key={tech}
-                    className="px-3 py-1.5 rounded-sm border light:border-border light:bg-card text-xs light:text-foreground font-medium"
+                    key={tech.id}
+                    className="max-w-full break-words px-3 py-1.5 rounded-sm border light:border-border light:bg-card text-xs light:text-foreground font-medium"
                   >
-                    {tech}
+                    {tech.shortName ?? tech.name}
                   </span>
                 ))}
               </div>
-            </div>
+            </div>}
 
           </motion.div>
         </div>

@@ -186,7 +186,7 @@ export function ProjectEditor({
     : null
 
   return (
-    <main className="min-h-screen pb-24 pt-28 sm:pt-32">
+    <main className="min-h-screen pb-24 pt-8">
       <header className="mx-auto max-w-7xl px-6">
         <div className="flex flex-col gap-6 border-b light:border-border pb-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
