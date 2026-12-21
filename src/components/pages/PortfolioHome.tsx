@@ -16,23 +16,29 @@ import { TransitionLink } from "@/components/ui/TransitionLink"
 import type { Project } from "@/lib/project-types"
 import { useCodingYears } from "@/hooks/useCodingYears"
 import { FaCheck, FaRegCopy } from "react-icons/fa"
-import { copySSHCommand, SSH_PORTFOLIO_COMMAND } from "@/lib/achievements/ssh-command"
+import { copySSHCommand, getSSHPortfolioCommand, SSH_PORTFOLIO_COMMAND } from "@/lib/achievements/ssh-command"
+import { subscribeToPrivacyPreferences } from "@/lib/privacy-preferences"
 
 function TerminalHint({ className = "" }: { className?: string }) {
+  const [command, setCommand] = useState(SSH_PORTFOLIO_COMMAND)
   const [copied, setCopied] = useState(false)
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const mounted = useRef(false)
 
   useEffect(() => {
     mounted.current = true
+    const refreshCommand = () => setCommand(getSSHPortfolioCommand())
+    const unsubscribe = subscribeToPrivacyPreferences(refreshCommand)
+    refreshCommand()
     return () => {
       mounted.current = false
+      unsubscribe()
       if (feedbackTimer.current !== undefined) clearTimeout(feedbackTimer.current)
     }
   }, [])
 
   async function copyCommand() {
-    if (!await copySSHCommand() || !mounted.current) return
+    if (!await copySSHCommand(command) || !mounted.current) return
     if (feedbackTimer.current !== undefined) clearTimeout(feedbackTimer.current)
     setCopied(true)
     feedbackTimer.current = setTimeout(() => setCopied(false), 1600)
@@ -41,14 +47,14 @@ function TerminalHint({ className = "" }: { className?: string }) {
   return (
     <div className={`text-[11px] leading-relaxed light:text-muted-foreground ${className}`}>
       <p>psst... terminal wizard? check out the ssh version:</p>
-      <div className="mt-1 inline-flex items-center overflow-hidden rounded-sm border light:border-border/70 light:bg-card/60">
-        <code className="whitespace-nowrap px-2 py-1 font-mono light:text-foreground">
-          {SSH_PORTFOLIO_COMMAND}
+      <div className="mt-1 inline-flex max-w-full overflow-hidden rounded-sm border light:border-border/70 light:bg-card/60">
+        <code className="min-w-0 break-words px-2 py-1 font-mono light:text-foreground">
+          {command}
         </code>
         <button
           type="button"
           onClick={copyCommand}
-          className="flex h-6 w-7 items-center justify-center border-l light:border-border/70 light:text-muted-foreground transition-colors duration-200 light:hover:text-foreground"
+          className="flex min-h-6 w-7 shrink-0 items-center justify-center border-l light:border-border/70 light:text-muted-foreground transition-colors duration-200 light:hover:text-foreground"
           aria-label="Copy SSH command"
           title={copied ? "Copied" : "Copy"}
         >

@@ -1,14 +1,19 @@
 import { getSSHVisitorToken } from "./ssh-token"
 
-export const SSH_PORTFOLIO_COMMAND = "ssh term.whoisxander.dev -p 2323"
+function formatSSHCommand(username: string): string {
+  return `ssh -p 2323 ${username}@term.whoisxander.dev`
+}
 
-export async function copySSHCommand(
-  writeText: (text: string) => Promise<void> = text => navigator.clipboard.writeText(text),
-  getToken: () => string | undefined = getSSHVisitorToken,
-): Promise<boolean> {
+const PORTFOLIO_USERNAME = "portfolio"
+export const SSH_PORTFOLIO_COMMAND = formatSSHCommand(PORTFOLIO_USERNAME)
+
+export function getSSHPortfolioCommand(): string {
+  return formatSSHCommand(getSSHVisitorToken() ?? PORTFOLIO_USERNAME)
+}
+
+export async function copySSHCommand(command: string): Promise<boolean> {
   try {
-    const token = getToken()
-    await writeText(token ? `ssh ${token}@term.whoisxander.dev -p 2323` : SSH_PORTFOLIO_COMMAND)
+    await navigator.clipboard.writeText(command)
     return true
   } catch { return false }
 }
