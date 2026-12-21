@@ -1,11 +1,30 @@
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
 import { ImageResponse } from "next/og"
 
+import { getCodingYears } from "@/lib/coding-years"
+
 export const runtime = "nodejs"
+export const revalidate = 86400
 export const alt = "Xander — Full-Stack Developer & Designer"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
-export default function OGImage() {
+const colors = {
+  background: "#1A1618",
+  foreground: "#F2ECF0",
+  secondary: "#D2C0C8",
+  rose: "#D89BAA",
+  rule: "#544149",
+}
+
+const mediumFont = readFile(join(process.cwd(), "src/app/_og/dm-sans-medium.ttf"))
+const boldFont = readFile(join(process.cwd(), "src/app/_og/dm-sans-bold.ttf"))
+
+export default async function OGImage() {
+  const [medium, bold] = await Promise.all([mediumFont, boldFont])
+  const codingYears = getCodingYears()
+
   return new ImageResponse(
     (
       <div
@@ -14,133 +33,61 @@ export default function OGImage() {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#1A1618",
-          padding: "64px 72px",
-          fontFamily: "serif",
-          position: "relative",
+          padding: "58px 76px",
+          backgroundColor: colors.background,
+          color: colors.foreground,
+          fontFamily: "DM Sans",
+          fontWeight: 500,
         }}
       >
         <div
           style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage:
-              "radial-gradient(circle at 15% 20%, rgba(196,122,138,0.08) 0%, transparent 50%), " +
-              "radial-gradient(circle at 85% 80%, rgba(196,122,138,0.05) 0%, transparent 50%)",
-          }}
-        />
-
-        <div
-          style={{
             display: "flex",
-            alignItems: "center",
-            gap: "8px",
+            flex: 1,
+            flexDirection: "column",
+            justifyContent: "center",
+            gap: 20,
           }}
         >
-          <span
-            style={{
-              fontSize: "20px",
-              fontWeight: 600,
-              color: "#F2ECF0",
-              letterSpacing: "-0.02em",
-            }}
-          >
-            xalonious
-          </span>
-          <span style={{ fontSize: "20px", fontWeight: 600, color: "#C47A8A" }}>
-            .
-          </span>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div
             style={{
-              width: "48px",
-              height: "2px",
-              backgroundColor: "#C47A8A",
-            }}
-          />
-
-          <div
-            style={{
-              fontSize: "88px",
-              fontWeight: 900,
-              color: "#F2ECF0",
-              letterSpacing: "-0.04em",
+              display: "flex",
+              fontSize: 182,
+              fontWeight: 700,
               lineHeight: 0.9,
+              letterSpacing: "-0.065em",
+              marginLeft: -8,
             }}
           >
             Xander
           </div>
-
-          <div
-            style={{
-              fontSize: "22px",
-              color: "#7A6B72",
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              fontWeight: 400,
-            }}
-          >
-            Full-Stack Developer & Designer
+          <div style={{ display: "flex", fontSize: 40, color: colors.secondary }}>
+            Full-stack developer &amp; designer
           </div>
         </div>
 
         <div
           style={{
             display: "flex",
-            gap: "48px",
-            alignItems: "flex-end",
+            justifyContent: "space-between",
+            alignItems: "center",
+            borderTop: `1px solid ${colors.rule}`,
+            paddingTop: 24,
+            fontSize: 26,
+            lineHeight: 1,
           }}
         >
-          {[
-            { value: "7+", label: "Years" },
-            { value: "Belgium", label: "Based in" },
-            { value: "Open to work", label: "Status" },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              style={{ display: "flex", flexDirection: "column", gap: "4px" }}
-            >
-              <span
-                style={{
-                  fontSize: "24px",
-                  fontWeight: 700,
-                  color: "#C47A8A",
-                  letterSpacing: "-0.02em",
-                }}
-              >
-                {stat.value}
-              </span>
-              <span
-                style={{
-                  fontSize: "12px",
-                  color: "#636366",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.12em",
-                }}
-              >
-                {stat.label}
-              </span>
-            </div>
-          ))}
-
-          <div
-            style={{
-              marginLeft: "auto",
-              fontSize: "14px",
-              color: "#636366",
-              letterSpacing: "0.04em",
-            }}
-          >
-            whoisxander.dev
-          </div>
+          <span>whoisxander.dev</span>
+          <span style={{ color: colors.rose }}>{`${codingYears}+ years coding`}</span>
         </div>
       </div>
     ),
     {
       ...size,
-    }
+      fonts: [
+        { name: "DM Sans", data: medium, weight: 500, style: "normal" },
+        { name: "DM Sans", data: bold, weight: 700, style: "normal" },
+      ],
+    },
   )
 }
