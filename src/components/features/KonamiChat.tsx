@@ -184,6 +184,7 @@ export function KonamiChat() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="xanderlm-title"
+        aria-describedby="xanderlm-disclaimer"
         onKeyDown={event => {
           if (event.key !== "Tab") return
           const controls = event.currentTarget.querySelectorAll<HTMLElement>(
@@ -300,6 +301,9 @@ export function KonamiChat() {
               Send
             </button>
           </div>
+          <p id="xanderlm-disclaimer" className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            XanderLM can get things wrong. It runs on a Raspberry Pi 5, so replies can take a while. Please be patient :)
+          </p>
         </form>
       </section>
       <style>{`
