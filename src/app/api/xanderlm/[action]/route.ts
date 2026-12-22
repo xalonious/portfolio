@@ -26,8 +26,8 @@ export async function POST(
   { params }: { params: Promise<{ action: string }> },
 ) {
   const { action } = await params
-  if (process.env.XANDERLM_WEB_CHAT !== "1" || !["wake", "stream"].includes(action)) {
-    return Response.json({ detail: "XanderLM is offline right now." }, { status: 404 })
+  if (!["wake", "stream"].includes(action)) {
+    return Response.json({ detail: "Unknown XanderLM action." }, { status: 404 })
   }
 
   const origin = request.headers.get("origin")
@@ -36,7 +36,6 @@ export async function POST(
     return Response.json({ detail: "Please open the chat from the portfolio." }, { status: 403 })
   }
 
-  // In production, Nginx overwrites this header and Next must only listen on loopback.
   const visitor = request.headers.get("x-real-ip") ||
     (process.env.NODE_ENV === "development" ? "127.0.0.1" : "")
   if (!isIP(visitor)) {
