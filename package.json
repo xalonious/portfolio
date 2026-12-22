@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
-    "start": "next start -p 1234",
+    "start": "next start --hostname 127.0.0.1 -p 1234",
     "lint": "eslint",
     "cms:pull": "node --env-file-if-exists=.env.local scripts/pull-cms.mjs"
   },
