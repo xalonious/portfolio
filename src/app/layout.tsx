@@ -1,4 +1,5 @@
 import "./globals.css"
+import type { Metadata } from "next"
 import { Header } from "@/components/layout/Header"
 import { Footer } from "@/components/layout/Footer"
 import { Preloader } from "@/components/ui/Preloader"
@@ -11,40 +12,43 @@ import { PrivacyConsentProvider } from "@/components/features/PrivacyConsent"
 import { SealyModeProvider } from "@/components/features/SealyModeProvider"
 import { ScrollProgress } from "@/components/ui/ScrollProgress"
 import { getPublishedCaseStudyIds } from "@/lib/cms/project-repository"
+import { getCodingYears } from "@/lib/coding-years"
 import { connection } from "next/server"
 import { Playfair_Display, DM_Sans } from "next/font/google"
 import { themeBootstrap } from "@/lib/theme"
 
-export const metadata = {
-  title: {
-    default: "Xander's Portfolio",
-    template: "%s · xalonious",
-  },
-  description:
-    "Full-stack developer and designer based in Belgium. 7+ years building web apps with React, Next.js, Node.js and more.",
-  metadataBase: new URL("https://whoisxander.dev"),
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: "https://whoisxander.dev",
-    siteName: "xalonious",
-    title: "Xander — Full-Stack Developer & Designer",
-    description:
-      "Full-stack developer and designer based in Belgium. 7+ years building web apps with React, Next.js, Node.js and more.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Xander — Full-Stack Developer & Designer",
-    description:
-      "Full-stack developer and designer based in Belgium. 7+ years building web apps with React, Next.js, Node.js and more.",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  icons: {
-    icon: '/favicon.svg',
-},
+export async function generateMetadata(): Promise<Metadata> {
+  await connection()
+  const description = `Full-stack developer and designer based in Belgium. ${getCodingYears()}+ years building web apps with React, Next.js, Node.js and more.`
+
+  return {
+    title: {
+      default: "Xander's Portfolio",
+      template: "%s · xalonious",
+    },
+    description,
+    metadataBase: new URL("https://whoisxander.dev"),
+    openGraph: {
+      type: "website",
+      locale: "en_US",
+      url: "https://whoisxander.dev",
+      siteName: "xalonious",
+      title: "Xander — Full-Stack Developer & Designer",
+      description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Xander — Full-Stack Developer & Designer",
+      description,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+    icons: {
+      icon: "/favicon.svg",
+    },
+  }
 }
 
 const playfair = Playfair_Display({
