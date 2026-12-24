@@ -5,6 +5,7 @@ import { uploadTechnologyIcon } from "@/app/admin/content-actions"
 import {
   byDisplayOrder, proficiency, type ContentDocuments, type Technology,
 } from "@/lib/cms/content-schema"
+import { TECHNOLOGY_ICON_FORMATS, TECHNOLOGY_ICON_MAX_BYTES, TECHNOLOGY_ICON_MIME_TYPES } from "@/lib/cms/technology-icons"
 import { TechnologyIcon } from "@/components/ui/TechnologyIcon"
 import { buttonStyle, ContentEditor, fieldStyle, type EditorData } from "./ContentEditor"
 import { displayOrder, EditList, moveItem, OrderButtons, TextField } from "./CollectionFields"
@@ -20,15 +21,15 @@ function IconLibrary({ onUpload }: { onUpload: (asset: IconAsset) => void }) {
     <div className="space-y-2 border-b border-border pb-4">
       <label className="block text-sm font-medium">
         Upload icon
-        <input type="file" accept="image/png,image/jpeg,image/webp,image/avif" className={fieldStyle}
+        <input type="file" accept={[...TECHNOLOGY_ICON_MIME_TYPES, ".svg"].join(",")} className={fieldStyle}
           disabled={uploading} onChange={async event => {
             const file = event.target.files?.[0]
             event.target.value = ""
             if (!file) return
             setError("")
             setNotice("")
-            if (file.size > 512 * 1024) {
-              setError("Choose an image up to 512 KB.")
+            if (!file.size || file.size > TECHNOLOGY_ICON_MAX_BYTES) {
+              setError(`Choose a ${TECHNOLOGY_ICON_FORMATS} image up to 512 KB.`)
               return
             }
             setUploading(true)
@@ -47,7 +48,7 @@ function IconLibrary({ onUpload }: { onUpload: (asset: IconAsset) => void }) {
             }
           }} />
       </label>
-      <p className="text-xs text-muted-foreground">PNG, JPEG, WebP or AVIF, up to 512 KB.</p>
+      <p className="text-xs text-muted-foreground">{TECHNOLOGY_ICON_FORMATS}, up to 512 KB.</p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <p role="status" className="text-sm">{uploading ? "Uploading…" : notice}</p>
     </div>

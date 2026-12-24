@@ -8,6 +8,13 @@ import {
   MEDIA_PUBLIC_PATH,
   getMediaRoot,
 } from "@/lib/cms/config"
+import {
+  RASTER_UPLOAD_MIME_TYPES,
+  SVG_MIME_TYPE,
+  TECHNOLOGY_ICON_FORMATS,
+  TECHNOLOGY_ICON_MAX_BYTES,
+  TECHNOLOGY_ICON_MIME_TYPES,
+} from "./technology-icons"
 
 export type MediaAsset = {
   id: string
@@ -44,7 +51,17 @@ const mimeTypesByExtension: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".jpg": "image/jpeg",
   ".png": "image/png",
+  ".svg": SVG_MIME_TYPE,
   ".webp": "image/webp",
+}
+
+const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+
+function hasRasterSignature(input: Buffer) {
+  return input.subarray(0, pngSignature.length).equals(pngSignature) ||
+    (input[0] === 0xff && input[1] === 0xd8 && input[2] === 0xff) ||
+    (input.toString("ascii", 0, 4) === "RIFF" && input.toString("ascii", 8, 12) === "WEBP") ||
+    input.toString("ascii", 4, 8) === "ftyp"
 }
 
 function rowToMediaAsset(row: MediaRow): MediaAsset {
@@ -61,12 +78,12 @@ function rowToMediaAsset(row: MediaRow): MediaAsset {
   }
 }
 
-export function listRasterMedia() {
+export function listTechnologyIconMedia() {
   return getDatabase().prepare(`
     SELECT public_path AS publicPath, original_name AS originalName FROM media
-    WHERE mime_type IN ('image/webp', 'image/png', 'image/jpeg', 'image/avif')
+    WHERE mime_type IN (${TECHNOLOGY_ICON_MIME_TYPES.map(() => "?").join(", ")})
     ORDER BY created_at DESC, id
-  `).all().map(row => ({
+  `).all(...TECHNOLOGY_ICON_MIME_TYPES).map(row => ({
     publicPath: String(row.publicPath),
     originalName: String(row.originalName),
   }))
@@ -93,7 +110,10 @@ export function getMediaAssetsByPublicPaths(publicPaths: Iterable<string>) {
   return [...assets.values()]
 }
 
-export async function prepareUploadedImage(file: File): Promise<PreparedImage> {
+export async function prepareUploadedImage(
+  file: File,
+  unsupportedFormat = "Upload a PNG, JPEG, WebP, or AVIF image.",
+): Promise<PreparedImage> {
   if (!file.size || file.size > MAX_UPLOAD_BYTES) {
     throw new Error(
       `Images must be smaller than ${Math.round(MAX_UPLOAD_BYTES / 1024 / 1024)} MB.`,
@@ -101,42 +121,68 @@ export async function prepareUploadedImage(file: File): Promise<PreparedImage> {
   }
 
   const input = Buffer.from(await file.arrayBuffer())
-  const metadata = await sharp(input, { failOn: "error" }).metadata()
-  const acceptedFormats = new Set(["jpeg", "png", "webp", "avif"])
-
-  if (!metadata.format || !acceptedFormats.has(metadata.format)) {
-    throw new Error("Upload a PNG, JPEG, WebP, or AVIF image.")
+  // Only send potential raster files to Sharp. Its metadata and decode checks verify the format.
+  if (!hasRasterSignature(input)) {
+    throw new Error(unsupportedFormat)
   }
 
-  const processed = await sharp(input, { failOn: "error" })
-    .rotate()
-    .webp(
-      metadata.format === "png"
-        ? { lossless: true, effort: 4 }
-        : { quality: 92, alphaQuality: 100, effort: 4 },
-    )
-    .toBuffer({ resolveWithObject: true })
+  const image = sharp(input, { failOn: "error" })
+  const invalidImage = "The image is invalid or damaged."
+  const metadata = await image.metadata().catch(() => { throw new Error(invalidImage) })
+  if (!metadata.mediaType || !RASTER_UPLOAD_MIME_TYPES.includes(metadata.mediaType)) {
+    throw new Error(unsupportedFormat)
+  }
 
+  const processed = await image.rotate().webp(
+    metadata.format === "png"
+      ? { lossless: true, effort: 4 }
+      : { quality: 92, alphaQuality: 100, effort: 4 },
+  ).toBuffer({ resolveWithObject: true }).catch(() => { throw new Error(invalidImage) })
+
+  return prepareMedia(file.name, processed.data, "image/webp", processed.info.width, processed.info.height)
+}
+
+export async function prepareTechnologyIcon(file: File): Promise<PreparedImage> {
+  if (!file.size || file.size > TECHNOLOGY_ICON_MAX_BYTES) {
+    throw new Error(`Choose a ${TECHNOLOGY_ICON_FORMATS} image up to 512 KB.`)
+  }
+  if (file.type !== SVG_MIME_TYPE) {
+    return prepareUploadedImage(file, `Upload a ${TECHNOLOGY_ICON_FORMATS} image.`)
+  }
+
+  const { sanitizeSvg } = await import("./sanitize-svg")
+  const data = sanitizeSvg(Buffer.from(await file.arrayBuffer()))
+  return prepareMedia(file.name, data, SVG_MIME_TYPE, null, null)
+}
+
+function prepareMedia(
+  originalName: string,
+  data: Buffer,
+  mimeType: string,
+  width: number | null,
+  height: number | null,
+): PreparedImage {
   const now = new Date()
   const id = crypto.randomUUID()
+  const extension = mimeType === SVG_MIME_TYPE ? "svg" : "webp"
   const storageKey = path.posix.join(
     String(now.getUTCFullYear()),
     String(now.getUTCMonth() + 1).padStart(2, "0"),
-    `${id}.webp`,
+    `${id}.${extension}`,
   )
   const asset: MediaAsset = {
     id,
     storageKey,
     publicPath: `${MEDIA_PUBLIC_PATH}/${storageKey}`,
-    originalName: path.basename(file.name || "upload"),
-    mimeType: "image/webp",
-    width: processed.info.width,
-    height: processed.info.height,
-    sizeBytes: processed.info.size,
+    originalName: path.basename(originalName || "upload"),
+    mimeType,
+    width,
+    height,
+    sizeBytes: data.length,
     createdAt: now.toISOString(),
   }
 
-  return { asset, data: processed.data }
+  return { asset, data }
 }
 
 export function persistPreparedImage({ asset, data }: PreparedImage) {

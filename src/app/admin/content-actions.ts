@@ -5,7 +5,8 @@ import { z } from "zod"
 import { requireAdmin } from "@/lib/cms/auth"
 import { collectionName } from "@/lib/cms/content-schema"
 import { restoreContentRevision, saveContent } from "@/lib/cms/content-repository"
-import { persistPreparedImage, prepareUploadedImage } from "@/lib/cms/media"
+import { persistPreparedImage, prepareTechnologyIcon } from "@/lib/cms/media"
+import { TECHNOLOGY_ICON_FORMATS } from "@/lib/cms/technology-icons"
 
 const change = z.object({ name: collectionName, version: z.number().int().nonnegative() })
 const save = change.extend({ document: z.unknown(), publish: z.boolean() })
@@ -55,10 +56,10 @@ export async function uploadTechnologyIcon(form: FormData) {
   await requireAdmin()
   try {
     const file = form instanceof FormData ? form.get("file") : null
-    if (!(file instanceof File) || !file.size || file.size > 512 * 1024) {
-      throw new Error("Choose a PNG, JPEG, WebP or AVIF image up to 512 KB.")
+    if (!(file instanceof File)) {
+      throw new Error(`Choose a ${TECHNOLOGY_ICON_FORMATS} image up to 512 KB.`)
     }
-    const prepared = await prepareUploadedImage(file)
+    const prepared = await prepareTechnologyIcon(file)
     persistPreparedImage(prepared)
     return {
       ok: true as const,

@@ -7,6 +7,7 @@ import {
   assertExperienceTechnologyReferences, parseContent,
   type CollectionName, type ContentDocuments,
 } from "./content-schema"
+import { TECHNOLOGY_ICON_MIME_TYPES } from "./technology-icons"
 
 type CollectionRow = {
   draft_json: string | null
@@ -64,13 +65,13 @@ function validateIcons(document: ContentDocuments["technologies"]) {
   const references = document.technologies.flatMap(tech => tech.icon ? [tech.icon] : [])
   const mediaPaths = references.filter(icon => !icon.startsWith("/tech/"))
   const media = new Set(getMediaAssetsByPublicPaths(mediaPaths)
-    .filter(asset => ["image/webp", "image/png", "image/jpeg", "image/avif"].includes(asset.mimeType))
+    .filter(asset => TECHNOLOGY_ICON_MIME_TYPES.includes(asset.mimeType))
     .map(asset => asset.publicPath))
   for (const icon of references) {
     const bundled = /^\/tech\/[a-z0-9-]+\.svg$/.test(icon) &&
       existsSync(path.join(process.cwd(), "public", icon.slice(1)))
     if (!bundled && !media.has(icon)) {
-      throw new Error(`Invalid icon reference “${icon}”. Select a bundled icon or a raster image from the media library.`)
+      throw new Error(`Invalid icon reference “${icon}”. Select a bundled icon or an image from the media library.`)
     }
   }
 }

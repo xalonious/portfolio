@@ -4,7 +4,7 @@ import { TechnologyEditor } from "@/components/admin/content/TechnologyEditor"
 import { requireAdmin } from "@/lib/cms/auth"
 import { collectionName } from "@/lib/cms/content-schema"
 import { getContentEditor, getTechnologyChoices, listBundledTechnologyIcons } from "@/lib/cms/content-repository"
-import { listRasterMedia } from "@/lib/cms/media"
+import { listTechnologyIconMedia } from "@/lib/cms/media"
 
 export const dynamic = "force-dynamic"
 
@@ -20,6 +20,6 @@ export default async function ContentAdminPage({ params }: { params: Promise<{ c
       return <EducationEditor initial={getContentEditor("education")} />
     case "technologies":
       return <TechnologyEditor initial={getContentEditor("technologies")}
-        icons={listBundledTechnologyIcons()} initialMedia={listRasterMedia()} />
+        icons={listBundledTechnologyIcons()} initialMedia={listTechnologyIconMedia()} />
   }
 }
