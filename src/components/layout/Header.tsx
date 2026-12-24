@@ -5,7 +5,6 @@ import Link from "next/link"
 import { TransitionLink } from "@/components/ui/TransitionLink"
 import { LuTrophy } from "react-icons/lu"
 import { useAchievementPanel } from "@/components/features/AchievementPanel"
-import { emitAchievementEvent } from "@/lib/achievements"
 import { ThemeToggle } from "@/components/ui/ThemeToggle"
 
 const headerLinkClass = "hover:text-primary-ink transition-colors duration-200"
@@ -52,13 +51,13 @@ export function Header() {
             Projects
           </TransitionLink>
           <Link
-            href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-            onClick={() => emitAchievementEvent("rickroll_opened")}
+            href="/cv.pdf"
+            prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
             className={headerLinkClass}
           >
-            lol
+            cv
           </Link>
           <ThemeToggle />
           <button

@@ -1,4 +1,4 @@
-import { FiBookOpen, FiClock, FiCode, FiCompass, FiFeather, FiLayers, FiMessageCircle, FiMoon, FiMusic, FiShield, FiSun, FiTerminal, FiUserX, FiZap } from "react-icons/fi"
+import { FiBookOpen, FiClock, FiCode, FiCompass, FiFeather, FiFileText, FiLayers, FiMessageCircle, FiMoon, FiShield, FiSun, FiTerminal, FiUserX, FiZap } from "react-icons/fi"
 import { ACHIEVEMENT_TAMPER_EVENT } from "./storage"
 import { SSH_ACHIEVEMENT_ID, SSH_CONNECTED_EVENT, SSH_WATCH_EVENT, SSH_WATCH_WINDOW_MS, SSH_CONNECTION_WINDOW_MS } from "./ssh-config"
 import type { AchievementDefinition, CustomAchievementHandler } from "./types"
@@ -46,10 +46,10 @@ export function createAchievementRegistry(publishedCaseStudyIds: readonly string
       trigger: { type: "event", event: "not_found_viewed" },
     },
     {
-      id: "never-gonna-give-you-up", name: "Never Gonna Give You Up", description: "Find out what the lol link does.",
-      hint: "A familiar tune awaits the curious.",
-      icon: FiMusic, rarity: "common", hidden: false,
-      trigger: { type: "event", event: "rickroll_opened" },
+      id: "never-gonna-give-you-up", name: "Read the Fine Print", description: "Opened the Privacy Policy. You actually read those things?",
+      hint: "Look for the fine print in the footer.",
+      icon: FiFileText, rarity: "common", hidden: false,
+      trigger: { type: "route", path: "/privacy" },
     },
     {
       id: "cheat-code-accepted", name: "Cheat Code Accepted", description: "Enter the Konami code. Finally, a useful application of your gaming addiction.",
